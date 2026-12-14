@@ -21,4 +21,7 @@ interface NoteDao {
 
     @Query("SELECT * FROM notes ORDER BY id DESC")
     fun getAll(): Flow<List<Note>>
+
+    @Delete
+    suspend fun deleteNotes(notes: List<Note>)
 }

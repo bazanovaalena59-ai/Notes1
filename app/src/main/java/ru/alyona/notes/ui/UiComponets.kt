@@ -2,6 +2,7 @@ package ru.alyona.notes.ui
 
 import android.R
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,7 +10,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -95,25 +98,52 @@ fun NewNotePanelPreview(){
     }
 }
 
+
 @Composable
 fun NoteCard(
     note: Note,
     modifier: Modifier = Modifier,
     onDeleteNote: (Note) -> Unit = {},
-    onClick: (Note) -> Unit = {}
+    onClick: (Note) -> Unit = {},
+    onLongClick: (Note) -> Unit = {},
+    isSelected: Boolean = false,
+    selectionMode: Boolean = false,
+    onSelectionChange: (Note) -> Unit = {}
 ) {
     Surface(
-        modifier = modifier.clickable {
-            onClick(note)
+        modifier = modifier.combinedClickable(
+            onClick = {
+                if (selectionMode) {
+                    onSelectionChange(note)
+                } else {
+                    onClick(note)
+                }
+            },
+            onLongClick = {
+                onLongClick(note)
+            }
+        ),
+        color = if (isSelected) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            MaterialTheme.colorScheme.surface
         }
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (selectionMode) {
+                Checkbox(
+                    checked = isSelected,
+                    onCheckedChange = {
+                        onSelectionChange(note)
+                    }
+                )
+            }
+
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth()
                     .padding(8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -127,15 +157,22 @@ fun NoteCard(
                 Text(note.text)
             }
 
-            TextButton(
-                onClick = { onDeleteNote(note) },
-                modifier = Modifier.padding(4.dp)
-            ) {
-                Text(stringResource(ru.alyona.notes.R.string.delete_note))
+            if (!selectionMode) {
+                TextButton(
+                    onClick = { onDeleteNote(note) },
+                    modifier = Modifier.padding(4.dp)
+                ) {
+                    Text(
+                        stringResource(
+                            ru.alyona.notes.R.string.delete_note
+                        )
+                    )
+                }
             }
         }
     }
 }
+
 
 @Preview
 @Composable

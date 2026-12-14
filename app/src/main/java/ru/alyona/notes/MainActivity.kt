@@ -22,11 +22,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import ru.alyona.notes.domain.database.Note
 import ru.alyona.notes.ui.MainViewModel
 import ru.alyona.notes.ui.NewNotePanel
 import ru.alyona.notes.ui.NoteCard
 import ru.alyona.notes.ui.theme.NotesTheme
+
 
 class MainActivity : ComponentActivity() {
 
@@ -43,6 +45,12 @@ class MainActivity : ComponentActivity() {
                 mutableStateOf<Note?>(null)
             }
 
+            var selectedIds by remember {
+                mutableStateOf<Set<Long>>(emptySet())
+            }
+
+            val selectionMode = selectedIds.isNotEmpty()
+
             NotesTheme {
                 Scaffold(
                     modifier = Modifier.fillMaxSize()
@@ -51,28 +59,65 @@ class MainActivity : ComponentActivity() {
                     Column(
                         modifier = Modifier.padding(innerPadding)
                     ) {
-                        NewNotePanel(
-                            modifier = Modifier.fillMaxWidth(),
-                            note = selectedNote,
-                            onSaveNote = { note, title, text ->
 
-                                if (note == null) {
-                                    viewModel.saveNote(title, text)
-                                } else {
-                                    viewModel.updateNote(
-                                        note.copy(
-                                            title = title,
-                                            text = text
-                                        )
-                                    )
+                        if (selectionMode) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(8.dp)
+                            ) {
+                                Text(
+                                    "Выбрано заметок: ${selectedIds.size}"
+                                )
+
+                                androidx.compose.foundation.layout.Row {
+                                    androidx.compose.material3.Button(
+                                        onClick = {
+                                            val selectedNotes =
+                                                notes.filter {
+                                                    it.id in selectedIds
+                                                }
+
+                                            viewModel.deleteNotes(selectedNotes)
+                                            selectedIds = emptySet()
+                                        }
+                                    ) {
+                                        Text("Удалить выбранные")
+                                    }
+
+                                    androidx.compose.material3.TextButton(
+                                        onClick = {
+                                            selectedIds = emptySet()
+                                        }
+                                    ) {
+                                        Text("Отмена")
+                                    }
                                 }
-
-                                selectedNote = null
-                            },
-                            onCancelEdit = {
-                                selectedNote = null
                             }
-                        )
+                        } else {
+                            NewNotePanel(
+                                modifier = Modifier.fillMaxWidth(),
+                                note = selectedNote,
+                                onSaveNote = { note, title, text ->
+
+                                    if (note == null) {
+                                        viewModel.saveNote(title, text)
+                                    } else {
+                                        viewModel.updateNote(
+                                            note.copy(
+                                                title = title,
+                                                text = text
+                                            )
+                                        )
+                                    }
+
+                                    selectedNote = null
+                                },
+                                onCancelEdit = {
+                                    selectedNote = null
+                                }
+                            )
+                        }
 
                         LazyColumn(
                             modifier = Modifier.fillMaxSize()
@@ -80,15 +125,36 @@ class MainActivity : ComponentActivity() {
                             items(notes) { note ->
                                 NoteCard(
                                     note = note,
+
+                                    isSelected = note.id in selectedIds,
+
+                                    selectionMode = selectionMode,
+
+                                    onClick = { clickedNote ->
+                                        selectedNote = clickedNote
+                                    },
+
+                                    onLongClick = { longClickedNote ->
+                                        selectedNote = null
+                                        selectedIds =
+                                            selectedIds + longClickedNote.id
+                                    },
+
+                                    onSelectionChange = { clickedNote ->
+                                        selectedIds =
+                                            if (clickedNote.id in selectedIds) {
+                                                selectedIds - clickedNote.id
+                                            } else {
+                                                selectedIds + clickedNote.id
+                                            }
+                                    },
+
                                     onDeleteNote = { deletedNote ->
                                         viewModel.deleteNote(deletedNote)
 
                                         if (selectedNote?.id == deletedNote.id) {
                                             selectedNote = null
                                         }
-                                    },
-                                    onClick = { clickedNote ->
-                                        selectedNote = clickedNote
                                     }
                                 )
                             }
@@ -99,6 +165,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
 
 @Composable
 fun Greeting(name: String, modifier: Modifier = Modifier) {
