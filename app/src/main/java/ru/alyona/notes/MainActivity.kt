@@ -1,5 +1,6 @@
 package ru.alyona.notes
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,6 +20,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
@@ -45,7 +48,7 @@ class MainActivity : ComponentActivity() {
                 mutableStateOf<Note?>(null)
             }
 
-            var selectedIds by remember {
+            var selectedIds by rememberSaveable {
                 mutableStateOf<Set<Long>>(emptySet())
             }
 
@@ -95,29 +98,22 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         } else {
-                            NewNotePanel(
-                                modifier = Modifier.fillMaxWidth(),
-                                note = selectedNote,
-                                onSaveNote = { note, title, text ->
-
-                                    if (note == null) {
-                                        viewModel.saveNote(title, text)
-                                    } else {
-                                        viewModel.updateNote(
-                                            note.copy(
-                                                title = title,
-                                                text = text
-                                            )
-                                        )
-                                    }
-
-                                    selectedNote = null
+                            Button(
+                                onClick = {
+                                    val intent = Intent(
+                                     this@MainActivity,
+                                        NoteActivity::class.java
+                                    )
+                                    startActivity(intent)
                                 },
-                                onCancelEdit = {
-                                    selectedNote = null
-                                }
-                            )
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(8.dp)
+                            ) {
+                            Text("Добавить заметку")
+                            }
                         }
+
 
                         LazyColumn(
                             modifier = Modifier.fillMaxSize()
@@ -131,7 +127,16 @@ class MainActivity : ComponentActivity() {
                                     selectionMode = selectionMode,
 
                                     onClick = { clickedNote ->
-                                        selectedNote = clickedNote
+                                        val intent = Intent(
+                                            this@MainActivity,
+                                            NoteActivity::class.java
+                                        ).apply {
+                                            putExtra(NoteActivity.EXTRA_NOTE_ID, clickedNote.id)
+                                            putExtra(NoteActivity.EXTRA_NOTE_TITLE, clickedNote.title)
+                                            putExtra(NoteActivity.EXTRA_NOTE_TEXT, clickedNote.text)
+                                        }
+
+                                        startActivity(intent)
                                     },
 
                                     onLongClick = { longClickedNote ->

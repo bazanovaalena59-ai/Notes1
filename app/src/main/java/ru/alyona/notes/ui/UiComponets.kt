@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -90,14 +91,6 @@ fun NewNotePanel(
     }
 }
 
-@Preview
-@Composable
-fun NewNotePanelPreview(){
-    NotesTheme(darkTheme = true){
-        NewNotePanel(Modifier.fillMaxSize())
-    }
-}
-
 
 @Composable
 fun NoteCard(
@@ -154,7 +147,11 @@ fun NoteCard(
 
                 HorizontalDivider(thickness = 1.dp)
 
-                Text(note.text)
+                Text(
+                    text = note.text,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
 
             if (!selectionMode) {
@@ -170,16 +167,5 @@ fun NoteCard(
                 }
             }
         }
-    }
-}
-
-
-@Preview
-@Composable
-fun NoteCardPreview(){
-    NotesTheme(darkTheme = true) {
-        NoteCard(
-            Note(0, "Header", "Text"),
-        )
     }
 }
