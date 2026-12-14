@@ -16,9 +16,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.tooling.preview.Preview
+import ru.alyona.notes.domain.database.Note
 import ru.alyona.notes.ui.MainViewModel
 import ru.alyona.notes.ui.NewNotePanel
 import ru.alyona.notes.ui.NoteCard
@@ -26,29 +30,67 @@ import ru.alyona.notes.ui.theme.NotesTheme
 
 class MainActivity : ComponentActivity() {
 
-    private val viewModel : MainViewModel by viewModels()
+    private val viewModel: MainViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
         setContent {
             val notes by viewModel.notes.collectAsState(listOf())
+
+            var selectedNote by remember {
+                mutableStateOf<Note?>(null)
+            }
+
             NotesTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                Scaffold(
+                    modifier = Modifier.fillMaxSize()
+                ) { innerPadding ->
+
                     Column(
                         modifier = Modifier.padding(innerPadding)
-                    ){
-                        NewNotePanel(modifier = Modifier.fillMaxWidth()
-                        ){
-                            title, text ->
-                            viewModel.saveNote(title, text)
-                        }
+                    ) {
+                        NewNotePanel(
+                            modifier = Modifier.fillMaxWidth(),
+                            note = selectedNote,
+                            onSaveNote = { note, title, text ->
+
+                                if (note == null) {
+                                    viewModel.saveNote(title, text)
+                                } else {
+                                    viewModel.updateNote(
+                                        note.copy(
+                                            title = title,
+                                            text = text
+                                        )
+                                    )
+                                }
+
+                                selectedNote = null
+                            },
+                            onCancelEdit = {
+                                selectedNote = null
+                            }
+                        )
+
                         LazyColumn(
                             modifier = Modifier.fillMaxSize()
                         ) {
-                            items(notes){
-                                NoteCard(it){note ->
-                                    viewModel.deleteNote(note)
-                                }
+                            items(notes) { note ->
+                                NoteCard(
+                                    note = note,
+                                    onDeleteNote = { deletedNote ->
+                                        viewModel.deleteNote(deletedNote)
+
+                                        if (selectedNote?.id == deletedNote.id) {
+                                            selectedNote = null
+                                        }
+                                    },
+                                    onClick = { clickedNote ->
+                                        selectedNote = clickedNote
+                                    }
+                                )
                             }
                         }
                     }

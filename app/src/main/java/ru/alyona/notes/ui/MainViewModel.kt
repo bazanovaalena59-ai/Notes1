@@ -27,4 +27,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             noteDao.delete(note)
         }
     }
+
+    fun updateNote(note: Note) {
+        viewModelScope.launch {
+            noteDao.update(note)
+        }
+    }
 }

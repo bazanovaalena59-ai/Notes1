@@ -1,6 +1,7 @@
 package ru.alyona.notes.ui
 
 import android.R
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -31,31 +33,55 @@ import ru.alyona.notes.domain.database.Note
 @Composable
 fun NewNotePanel(
     modifier: Modifier = Modifier,
-    onSaveNote: (String, String)->Unit = {_, _ ->},
-){
-    var title by remember { mutableStateOf(value = "") }
-    var text by remember { mutableStateOf(value = "") }
+    note: Note? = null,
+    onSaveNote: (Note?, String, String) -> Unit = { _, _, _ -> },
+    onCancelEdit: () -> Unit = {}
+) {
+    var title by remember { mutableStateOf("") }
+    var text by remember { mutableStateOf("") }
+
+    LaunchedEffect(note?.id) {
+        title = note?.title ?: ""
+        text = note?.text ?: ""
+    }
+
     Surface(modifier = modifier) {
         Column(
             modifier = Modifier.padding(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Header") }
+                placeholder = { Text("Заголовок") }
             )
+
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Text") }
+                placeholder = { Text("Текст заметки") }
             )
 
-            Button (onClick = { onSaveNote(title, text) }){
-                Text(stringResource(ru.alyona.notes.R.string.add_note))
+            Button(
+                onClick = {
+                    if (title.isNotBlank() || text.isNotBlank()) {
+                        onSaveNote(note, title, text)
+                    }
+                }
+            ) {
+                Text(
+                    if (note == null) "Добавить заметку"
+                    else "Сохранить изменения"
+                )
+            }
+
+            if (note != null) {
+                TextButton(onClick = onCancelEdit) {
+                    Text("Отмена")
+                }
             }
         }
     }
@@ -73,24 +99,34 @@ fun NewNotePanelPreview(){
 fun NoteCard(
     note: Note,
     modifier: Modifier = Modifier,
-    onDeleteNote: (Note)->Unit = {},
-){
-    Surface(modifier = modifier){
+    onDeleteNote: (Note) -> Unit = {},
+    onClick: (Note) -> Unit = {}
+) {
+    Surface(
+        modifier = modifier.clickable {
+            onClick(note)
+        }
+    ) {
         Row(
-            verticalAlignment = Alignment.CenterVertically,
-        ){
-            Column(Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 Text(
                     note.title,
                     fontSize = 20.sp
-                    )
+                )
+
                 HorizontalDivider(thickness = 1.dp)
+
                 Text(note.text)
             }
+
             TextButton(
                 onClick = { onDeleteNote(note) },
                 modifier = Modifier.padding(4.dp)
